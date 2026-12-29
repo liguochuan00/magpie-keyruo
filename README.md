@@ -1,0 +1,30 @@
+# Keyruo Native for Magpie
+
+在 Magpie 里管理 Keyruo API Key，供 Orca 的 Codex 原生聊天使用。Magpie 按需启动插件宿主，插件通过 Bun 直接访问 Keyruo 的 Responses API。无需 Python、本地转发端口或开机任务。
+
+## 安装
+
+1. 打开 Magpie 的插件页，在底部安装框粘贴 `github:liguochuan00/magpie-keyruo`，点击安装。
+2. 在供应商中找到 **Keyruo Native**，使用 API Key 登录并刷新模型。密钥由 Magpie 保存。
+3. 将 Codex 接入 Magpie，在 Orca 新建 Codex 聊天，选择 `keyruo-native/gpt-6.3-astra` 或 `keyruo-native/gpt-6.1-sol`。实际可用模型取决于账号权限。
+
+也可在终端完成安装和登录。按提示输入密钥。
+
+```sh
+magpie plugin add github:liguochuan00/magpie-keyruo
+magpie plugin login keyruo-native
+magpie provider refresh keyruo-native
+```
+
+## 连接方式
+
+- 仅访问 `https://api.keyruo.com/v1/`，拒绝 HTTP 重定向，保留 TLS 证书校验。插件显式使用 Bun 的直连模式，忽略宿主代理。使用环境须能直连该域名。
+- 通过 `GET /v1/models` 读取当前账户的 GPT 模型。保留 Responses 请求体和流式响应，由 Magpie 记录用量。插件没有独立的凭据文件或请求日志。
+- 服务端会检查客户端类型。验证时在 Orca 原生聊天发消息，并查看 Magpie 用量记录中的供应商和完成状态。模型列表或探测结果只能说明相应接口可访问。
+- 旧的自定义供应商 `keyruo` 与插件 `keyruo-native` 使用不同标识。已有会话需切换到带新前缀的模型。
+
+## 开发
+
+使用 Magpie 0.1.7905 和内置 Bun 1.5.0 开发。无第三方运行时依赖。用 Node.js 22+ 执行 `node --test` 运行离线测试。可在 Magpie 插件安装框选择本地仓库目录调试。
+
+[Magpie 插件开发文档](https://usemagpie.ai/docs/plugins) · [MIT 许可证](LICENSE)

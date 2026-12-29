@@ -1,0 +1,25 @@
+{
+  "name": "magpie-keyruo",
+  "version": "1.0.0",
+  "description": "Keyruo Responses provider for Magpie · 在 Magpie 内直接使用 Keyruo",
+  "type": "module",
+  "main": "./index.mjs",
+  "files": [
+    "index.mjs",
+    "README.md",
+    "LICENSE"
+  ],
+  "keywords": [
+    "magpie-plugin",
+    "keyruo",
+    "opencode-plugin"
+  ],
+  "license": "MIT",
+  "repository": "github:liguochuan00/magpie-keyruo",
+  "scripts": {
+    "test": "node --test"
+  },
+  "magpie": {
+    "name": "Keyruo Native"
+  }
+}
