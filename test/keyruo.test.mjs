@@ -1,32 +1,10 @@
 import { test } from "node:test"
 import assert from "node:assert/strict"
-import createPlugin, { AIHubPlugin } from "../index.mjs"
-import { gunzipSync } from "node:zlib"
+import createPlugin from "../index.mjs"
 
 const hooks = await createPlugin()
 const auth = { type: "api", key: "test-only" }
 const loader = await hooks.auth.loader(async () => auth)
-
-test("AIHub isolates credentials and selects the protocol per model", async t => {
-  const ai = await AIHubPlugin()
-  const config = {}
-  await hooks.config(config)
-  await ai.config(config)
-  const { aihub } = config.provider
-  assert.equal(aihub.npm, "@ai-sdk/openai")
-  assert.equal(aihub.models["deepseek-v4.1-flash-1214"].provider.npm, "@ai-sdk/openai-compatible")
-  const account = await ai.auth.loader(async () => ({ type: "api", key: "test-aihub" }))
-  assert.throws(() => account.fetch(loader.baseURL + "/responses"))
-  assert.throws(() => loader.fetch(account.baseURL + "/responses"))
-  const body = JSON.stringify({ messages: [{ role: "user", content: "x".repeat(20000) }] })
-  t.mock.method(globalThis, "fetch", async (url, init) => {
-    assert.equal(url, "https://aihub.dog/v1/chat/completions")
-    assert.equal(init.headers.get("authorization"), "Bearer test-aihub")
-    assert.equal(gunzipSync(init.body).toString(), body)
-    return new Response("ok")
-  })
-  await account.fetch(account.baseURL + "/chat/completions", { method: "POST", body })
-})
 
 test("Magpie registers Responses and discovers the account's GPT models", async t => {
   const config = {}

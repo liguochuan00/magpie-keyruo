@@ -51,11 +51,5 @@ test("converts PNGs in messages and tool outputs without changing text or remote
   assert.equal(input[0].content[2].text, url)
   assert.equal(input[1].output[0].image_url, webp)
   assert.equal(input[2].output[0].image_url, webp)
-  const chat = { messages: [{ role: "user", content: [
-    { type: "image_url", image_url: { url, detail: "high" } },
-  ] }] }
-  const packed = await prepareBody(JSON.stringify(chat), new Headers(), null, {})
-  const converted = JSON.parse(gunzipSync(packed))
-  assert.deepEqual(converted.messages[0].content[0].image_url, { url: webp, detail: "high" })
   assert.deepEqual(await unpack({ KEYRUO_WEBP: "off" }), JSON.parse(body))
 })

@@ -1,6 +1,6 @@
 // Only use a local HTTP proxy explicitly configured by Magpie or the user.
-export function localProxy(env, setting = "KEYRUO_PROXY") {
-  const proxy = env[setting] ?? env.MAGPIE_HTTPS_PROXY ?? env.HTTPS_PROXY ?? env.https_proxy
+export function localProxy(env) {
+  const proxy = env.KEYRUO_PROXY ?? env.MAGPIE_HTTPS_PROXY ?? env.HTTPS_PROXY ?? env.https_proxy
   if (!proxy || proxy === "direct") return null
   const match = /^http:\/\/(127\.0\.0\.1|localhost):([0-9]{1,5})\/?$/i.exec(proxy)
   if (!match || Number(match[2]) < 1 || Number(match[2]) > 65535) return null
@@ -30,24 +30,24 @@ export function curlOptions(url, proxy, headers, method) {
 async function* responseChunks(proc) {
   for await (const chunk of proc.stdout) yield chunk
   const code = await proc.exited
-  if (code) throw new Error("Upstream curl failed (exit " + code + ")")
+  if (code) throw new Error("Keyruo curl failed (exit " + code + ")")
 }
 
 export async function readResponse(chunks, cancel) {
   let buffer = Buffer.alloc(0)
   for (;;) {
     const { value, done } = await chunks.next()
-    if (done) throw new Error("Missing HTTP response from upstream")
+    if (done) throw new Error("Missing HTTP response from Keyruo")
     buffer = Buffer.concat([buffer, value])
     const end = buffer.indexOf("\r\n\r\n")
     if (end < 0) {
-      if (buffer.length > 65536) throw new Error("Upstream response headers too large")
+      if (buffer.length > 65536) throw new Error("Keyruo response headers too large")
       continue
     }
     const [line, ...fields] = buffer.toString("latin1", 0, end).split("\r\n")
     const status = Number(line.split(" ")[1])
     if (!Number.isInteger(status) || status < 200 || (status >= 300 && status < 400)) {
-      throw new Error("Unexpected upstream status " + status)
+      throw new Error("Unexpected Keyruo status " + status)
     }
     const headers = new Headers()
     for (const field of fields) {
@@ -80,7 +80,7 @@ export async function curlFetch(url, init, proxy) {
   const { signal, headers } = init
   signal?.throwIfAborted()
   const method = (init.method ?? "GET").toUpperCase()
-  if (!["GET", "POST"].includes(method)) throw new Error("Unsupported upstream method")
+  if (!["GET", "POST"].includes(method)) throw new Error("Unsupported Keyruo method")
   const { args, env } = curlOptions(url, proxy, headers, method)
   const stdin = method === "POST" ? await new Response(init.body).arrayBuffer() : "ignore"
   signal?.throwIfAborted()

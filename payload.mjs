@@ -36,20 +36,17 @@ async function optimizeImages(raw, signal) {
   } catch {
     return raw
   }
-  const messages = request?.input ?? request?.messages
-  if (!Array.isArray(messages)) return raw
+  if (!Array.isArray(request?.input)) return raw
   let changed = false
-  for (const item of messages) {
+  for (const item of request.input) {
     const parts = item?.content ?? item?.output
     if (!Array.isArray(parts)) continue
     for (const part of parts) {
-      const image = part?.type === "input_image" ? part : part?.type === "image_url" ? part.image_url : null
-      if (!image) continue
-      const field = image === part ? "image_url" : "url"
+      if (part?.type !== "input_image") continue
       signal?.throwIfAborted()
-      const replacement = await webpUrl(image[field])
-      if (replacement !== image[field]) {
-        image[field] = replacement
+      const replacement = await webpUrl(part.image_url)
+      if (replacement !== part.image_url) {
+        part.image_url = replacement
         changed = true
       }
     }
@@ -57,7 +54,7 @@ async function optimizeImages(raw, signal) {
   return changed ? Buffer.from(JSON.stringify(request)) : raw
 }
 
-export async function prepareBody(body, headers, signal, env = process.env, provider = "keyruo") {
+export async function prepareBody(body, headers, signal, env = process.env) {
   const mode = env.KEYRUO_COMPRESSION ?? "gzip"
   if (!body || headers.has("content-encoding") || mode === "off") return body
   if (typeof body === "string" && Buffer.byteLength(body) < minBytes) return body
@@ -71,7 +68,7 @@ export async function prepareBody(body, headers, signal, env = process.env, prov
   if (smaller) headers.set("content-encoding", useZstd ? "zstd" : "gzip")
   const result = smaller ? packed : optimized
   if (env.KEYRUO_DEBUG === "1") {
-    console.warn(provider + "-size", raw.length, optimized.length, result.length, headers.get("content-encoding"))
+    console.warn("keyruo-size", raw.length, optimized.length, result.length, headers.get("content-encoding"))
   }
   return result
 }
