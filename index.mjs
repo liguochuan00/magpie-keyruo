@@ -1,4 +1,5 @@
 import { curlFetch, localProxy } from "./transport.mjs"
+import { prepareBody } from "./payload.mjs"
 
 const providerId = "keyruo-native"
 const baseURL = "https://api.keyruo.com/v1"
@@ -28,11 +29,20 @@ function send(key, input, init = {}) {
     headers.delete(name)
   }
   headers.set("authorization", "Bearer " + key)
+  if (url.pathname === "/v1/responses" && init.method?.toUpperCase() === "POST") {
+    return prepareBody(init.body, headers, init.signal).then(body =>
+      transmit(url, { ...init, headers, body })
+    )
+  }
+  return transmit(url, { ...init, headers })
+}
+
+function transmit(url, init) {
   if (process.platform === "win32" && typeof Bun !== "undefined") {
     const proxy = localProxy(process.env)
-    if (proxy) return curlFetch(url.href, { ...init, headers }, proxy)
+    if (proxy) return curlFetch(url.href, init, proxy)
   }
-  return fetch(url.href, { ...init, headers, redirect: "error", proxy: false })
+  return fetch(url.href, { ...init, redirect: "error", proxy: false })
 }
 
 export default async function KeyruoPlugin() {
