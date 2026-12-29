@@ -1,3 +1,5 @@
+import { curlFetch, localProxy } from "./transport.mjs"
+
 const providerId = "keyruo-native"
 const baseURL = "https://api.keyruo.com/v1"
 const defaults = ["gpt-6.3-astra", "gpt-6.1-sol"]
@@ -26,7 +28,10 @@ function send(key, input, init = {}) {
     headers.delete(name)
   }
   headers.set("authorization", "Bearer " + key)
-  // Bun otherwise inherits the host's system proxy even for a direct provider.
+  if (process.platform === "win32" && typeof Bun !== "undefined") {
+    const proxy = localProxy(process.env)
+    if (proxy) return curlFetch(url.href, { ...init, headers }, proxy)
+  }
   return fetch(url.href, { ...init, headers, redirect: "error", proxy: false })
 }
 

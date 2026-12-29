@@ -1,6 +1,6 @@
 # Keyruo Native for Magpie
 
-在 Magpie 里管理 Keyruo API Key，供 Orca 的 Codex 原生聊天使用。Magpie 按需启动插件宿主，插件通过 Bun 直接访问 Keyruo 的 Responses API。无需 Python、本地转发端口或开机任务。
+在 Magpie 里管理 Keyruo API Key，供 Orca 的 Codex 原生聊天使用。Magpie 按需启动插件宿主。无需 Python、本地转发端口或开机任务。
 
 ## 安装
 
@@ -18,7 +18,9 @@ magpie provider refresh keyruo-native
 
 ## 连接方式
 
-- 仅访问 `https://api.keyruo.com/v1/`，拒绝 HTTP 重定向，保留 TLS 证书校验。插件显式使用 Bun 的直连模式，忽略宿主代理。使用环境须能直连该域名。
+- v1.1.0 在 Windows 上检测到本机 HTTP 代理时，按请求启动系统目录中的 `curl.exe`（需要 8.3 或更高版本）。请求体走标准输入，凭据通过子进程环境传递，响应按流返回。请保持代理运行，连接失败时插件会返回错误，避免重复提交请求。
+- 插件按顺序读取 `KEYRUO_PROXY`、`MAGPIE_HTTPS_PROXY`、`HTTPS_PROXY` 和 `https_proxy`。支持 `http://127.0.0.1:端口` 或 `http://localhost:端口`，例如 `http://127.0.0.1:7897`。需要指定代理时，在启动 Magpie 前设置 `KEYRUO_PROXY` 并重启 Magpie。设为 `direct` 可强制直连。
+- 其他平台或未识别到本机 HTTP 代理时使用 Bun 直连。仅访问 `https://api.keyruo.com/v1/`，拒绝 HTTP 重定向，保留 TLS 证书校验。
 - 通过 `GET /v1/models` 读取当前账户的 GPT 模型。保留 Responses 请求体和流式响应，由 Magpie 记录用量。插件没有独立的凭据文件或请求日志。
 - 服务端会检查客户端类型。验证时在 Orca 原生聊天发消息，并查看 Magpie 用量记录中的供应商和完成状态。模型列表或探测结果只能说明相应接口可访问。
 - 旧的自定义供应商 `keyruo` 与插件 `keyruo-native` 使用不同标识。已有会话需切换到带新前缀的模型。

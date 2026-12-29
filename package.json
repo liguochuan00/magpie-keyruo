@@ -1,11 +1,12 @@
 {
   "name": "magpie-keyruo",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Keyruo Responses provider for Magpie · 在 Magpie 内直接使用 Keyruo",
   "type": "module",
   "main": "./index.mjs",
   "files": [
     "index.mjs",
+    "transport.mjs",
     "README.md",
     "LICENSE"
   ],
